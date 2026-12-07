@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "npm run build:vectorcraft && next build",
+    "build:render": "next build",
     "build:vectorcraft": "node scripts/build-vectorcraft.mjs",
     "start": "next start",
     "lint": "next lint",

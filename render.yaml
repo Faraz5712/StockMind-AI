@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: stockmind-ai-faraz5712
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && node scripts/prepare-render-vectorcraft.mjs && npm run build:render && npm prune --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
