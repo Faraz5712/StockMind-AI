@@ -6,6 +6,7 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Activity,
   AlertOctagon,
+  ArrowUpRight,
   BarChart3,
   Bell,
   BookOpen,
@@ -657,7 +658,7 @@ export function StockMindWorkspace() {
             {!sidebarCollapsed && (
               <div className="truncate">
                 <div className="font-semibold tracking-tight text-sm leading-tight">StockMind AI</div>
-                <div className="text-[10px] text-[var(--sm-muted)]">Creator Intelligence</div>
+                <div className="text-[10px] text-[var(--sm-muted)]">Vector + AI Analysis</div>
               </div>
             )}
           </div>
@@ -808,8 +809,22 @@ export function StockMindWorkspace() {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm-btn-primary cursor-pointer"
             >
               <UploadCloud className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Upload Asset</span>
+              <span className="hidden lg:inline">Upload Asset</span>
             </button>
+
+            <a
+              href="https://farazmeta.onrender.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open MetaStock Advance for advanced metadata generation"
+              title="MetaStock Advance · Advanced metadata generation"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-cyan-200/50 bg-gradient-to-r from-cyan-500 via-blue-500 to-violet-600 px-2.5 py-2 text-[10px] font-semibold text-white shadow-[0_0_22px_rgba(34,211,238,0.28)] transition hover:-translate-y-0.5 hover:shadow-[0_0_28px_rgba(139,92,246,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sm-bg)] sm:text-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">MetaStock</span>
+              <span className="hidden sm:inline">MetaStock Advance</span>
+              <ArrowUpRight className="hidden h-3.5 w-3.5 shrink-0 sm:block" />
+            </a>
 
             <button
               onClick={() => {
@@ -820,7 +835,7 @@ export function StockMindWorkspace() {
               }}
               aria-label="Open runtime self-repair"
               title="Diagnose a runtime issue safely with Groq"
-              className="relative inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[var(--sm-elevated)] border border-[var(--sm-border)] hover:border-[var(--sm-cyan)] transition cursor-pointer text-xs"
+              className="relative hidden cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-cyan)] md:inline-flex"
             >
               <Wrench className="w-4 h-4" />
               <span className="hidden lg:inline">Self-Repair</span>
@@ -835,7 +850,7 @@ export function StockMindWorkspace() {
               onClick={() => setSection("integrations")}
               aria-label="API keys and integrations"
               title="API Keys & Integrations"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[var(--sm-elevated)] border border-[var(--sm-border)] hover:border-[var(--sm-cyan)] transition cursor-pointer text-xs"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-cyan)] lg:inline-flex"
             >
               <KeyRound className="w-4 h-4" />
               <span className="hidden lg:inline">API Keys</span>
@@ -845,7 +860,7 @@ export function StockMindWorkspace() {
               onClick={() => setSection("settings")}
               aria-label="Settings"
               title="Settings"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[var(--sm-elevated)] border border-[var(--sm-border)] hover:border-[var(--sm-violet)] transition cursor-pointer text-xs"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-violet)] lg:inline-flex"
             >
               <Settings className="w-4 h-4" />
               <span className="hidden lg:inline">Settings</span>

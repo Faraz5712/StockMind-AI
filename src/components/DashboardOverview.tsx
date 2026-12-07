@@ -279,13 +279,13 @@ export function DashboardOverview({
                       : "bg-cyan-400"
                   }`}
                 />
-                3D AI Intelligence Core · State: {coreState.toUpperCase()}
+                Vector + AI Workspace · State: {coreState.toUpperCase()}
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-violet-300 bg-clip-text text-transparent">
-                Creative Asset Intelligence &amp; Submission Command
+                Advanced Vector Creation &amp; AI Analysis
               </h2>
               <p className="text-xs sm:text-sm text-[var(--sm-muted)] max-w-2xl leading-relaxed">
-                Interactive 3D GLB models bound directly to live SQLite portfolio telemetry, technical verification checks, 6-agency readiness rules, and your server-side Groq inference engine.
+                Create polished vector files and use AI to check quality, metadata, and stock marketplace readiness.
               </p>
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
