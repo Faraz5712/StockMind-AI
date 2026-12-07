@@ -790,6 +790,7 @@ export function StockMindWorkspace() {
               )}
               {group.items.map((item, index) => {
                 const isPriority = isMainGroup && index < 3;
+                const isVectorCraft = item.id === "vectorcraft_studio";
                 const isTourTarget = tourOpen && activeTourStep?.section === item.id;
                 return (
                   <button
@@ -801,19 +802,34 @@ export function StockMindWorkspace() {
                     title={item.label}
                     aria-current={section === item.id ? "page" : undefined}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition cursor-pointer ${
-                      isPriority ? "font-semibold" : "font-medium"
+                      isPriority || isVectorCraft ? "font-semibold" : "font-medium"
                     } ${sidebarCollapsed ? "justify-center px-0" : ""} ${
                       section === item.id
-                        ? "bg-gradient-to-r from-[var(--sm-blue)]/20 to-[var(--sm-violet)]/20 text-[var(--sm-cyan)] border border-[var(--sm-violet)]/40 shadow-sm"
+                        ? isVectorCraft
+                          ? "bg-gradient-to-r from-cyan-500/25 via-blue-500/20 to-violet-500/25 text-cyan-100 border border-cyan-300/50 shadow-lg shadow-cyan-500/10"
+                          : "bg-gradient-to-r from-[var(--sm-blue)]/20 to-[var(--sm-violet)]/20 text-[var(--sm-cyan)] border border-[var(--sm-violet)]/40 shadow-sm"
+                        : isVectorCraft
+                        ? "border border-violet-400/25 bg-gradient-to-r from-violet-500/10 to-cyan-500/10 text-cyan-100 hover:border-cyan-300/50 hover:from-violet-500/15 hover:to-cyan-500/15"
                         : isPriority
                         ? "border border-cyan-400/10 bg-cyan-400/[0.03] text-[var(--sm-text)] hover:bg-cyan-400/[0.08]"
                         : "text-[var(--sm-muted)] hover:bg-[var(--sm-elevated)] hover:text-[var(--sm-text)]"
                     } ${isTourTarget ? "ring-2 ring-cyan-300/70" : ""}`}
                   >
-                    <span className={`shrink-0 ${isPriority ? "text-cyan-300" : ""}`}>
+                    <span
+                      className={`shrink-0 ${
+                        isPriority || isVectorCraft ? "text-cyan-300" : ""
+                      }`}
+                    >
                       {item.icon}
                     </span>
-                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                    {!sidebarCollapsed && (
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    )}
+                    {!sidebarCollapsed && isVectorCraft && (
+                      <span className="shrink-0 rounded-full bg-cyan-300/15 px-1.5 py-0.5 text-[8px] font-semibold tracking-wide text-cyan-200">
+                        FEATURED
+                      </span>
+                    )}
                   </button>
                 );
               })}
