@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   KeyRound,
@@ -12,9 +13,11 @@ import {
   RefreshCw,
   ShieldCheck,
   Trash2,
+  UploadCloud,
   XCircle,
 } from "lucide-react";
 import type { GroqIntegrationStatus } from "@/lib/security/credentials";
+import type { CredentialTransferBundle } from "@/lib/security/credential-transfer";
 
 const GlbModelStage = dynamic(
   () => import("./three/GlbModelStage").then((m) => m.GlbModelStage),
@@ -55,6 +58,13 @@ export function ApiIntegrationsPanel({ onStatusChange }: { onStatusChange?: () =
     errorCategory?: string | null;
   } | null>(null);
   const [liveTest, setLiveTest] = useState<TestResultPayload | null>(null);
+  const [transferPanel, setTransferPanel] = useState<"export" | "import" | null>(null);
+  const [transferPassphrase, setTransferPassphrase] = useState("");
+  const [confirmPassphrase, setConfirmPassphrase] = useState("");
+  const [transferFile, setTransferFile] = useState<File | null>(null);
+  const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
+  const [replaceConfirmed, setReplaceConfirmed] = useState(false);
+  const [transferBusy, setTransferBusy] = useState(false);
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
@@ -235,6 +245,130 @@ export function ApiIntegrationsPanel({ onStatusChange }: { onStatusChange?: () =
     }
   }
 
+  async function handleExportKeys(e: React.FormEvent) {
+    e.preventDefault();
+    if (transferPassphrase !== confirmPassphrase) {
+      setFeedback({ kind: "error", message: "The backup passphrases do not match." });
+      return;
+    }
+
+    setTransferBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/integrations/groq/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "export", passphrase: transferPassphrase }),
+      });
+      const data = (await res.json()) as {
+        bundle?: CredentialTransferBundle;
+        error?: string;
+      };
+      if (!res.ok || !data.bundle) {
+        setFeedback({ kind: "error", message: data.error || "Could not export saved keys." });
+        return;
+      }
+
+      const blob = new Blob([JSON.stringify(data.bundle, null, 2)], {
+        type: "application/json",
+      });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `stockmind-groq-keys-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+      setTransferPassphrase("");
+      setConfirmPassphrase("");
+      setTransferPanel(null);
+      setFeedback({
+        kind: "success",
+        message: "Encrypted backup downloaded. Keep its passphrase somewhere separate and safe.",
+      });
+    } catch (error) {
+      setFeedback({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Could not export saved keys.",
+      });
+    } finally {
+      setTransferBusy(false);
+    }
+  }
+
+  async function handleImportKeys(e: React.FormEvent) {
+    e.preventDefault();
+    if (!transferFile) {
+      setFeedback({ kind: "error", message: "Choose a StockMind backup file first." });
+      return;
+    }
+    if (transferFile.size > 100_000) {
+      setFeedback({ kind: "error", message: "The backup file is too large to import." });
+      return;
+    }
+    if (importMode === "replace" && !replaceConfirmed) {
+      setFeedback({ kind: "error", message: "Confirm replacement of the current saved keys." });
+      return;
+    }
+
+    setTransferBusy(true);
+    setFeedback(null);
+    try {
+      let bundle: unknown;
+      try {
+        bundle = JSON.parse(await transferFile.text());
+      } catch {
+        setFeedback({ kind: "error", message: "The selected file is not valid JSON." });
+        return;
+      }
+
+      const res = await fetch("/api/integrations/groq/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "import",
+          passphrase: transferPassphrase,
+          mode: importMode,
+          bundle,
+        }),
+      });
+      const data = (await res.json()) as {
+        added?: number;
+        status?: GroqIntegrationStatus;
+        error?: string;
+      };
+      if (!res.ok || !data.status) {
+        setFeedback({ kind: "error", message: data.error || "Could not import saved keys." });
+        return;
+      }
+
+      setStatus(data.status);
+      setLiveTest(null);
+      setTransferPassphrase("");
+      setConfirmPassphrase("");
+      setTransferFile(null);
+      setReplaceConfirmed(false);
+      setTransferPanel(null);
+      setFeedback({
+        kind: "success",
+        message:
+          importMode === "replace"
+            ? `Replaced the saved Groq key pool with ${data.added ?? 0} imported key(s). Run Test Connection to check them.`
+            : `Added ${data.added ?? 0} new key(s); existing saved keys were kept. Run Test Connection to check them.`,
+      });
+      onStatusChange?.();
+    } catch (error) {
+      setFeedback({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Could not import saved keys.",
+      });
+    } finally {
+      setTransferBusy(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-xs text-[var(--sm-muted)]">
@@ -364,6 +498,162 @@ export function ApiIntegrationsPanel({ onStatusChange }: { onStatusChange?: () =
               </button>
             )}
           </div>
+        </div>
+
+        <div className="rounded-xl bg-[var(--sm-elevated)] border border-[var(--sm-border)] p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-xs font-semibold">Backup &amp; Restore Saved Groq Keys</h3>
+              <p className="mt-1 text-[11px] text-[var(--sm-muted)]">
+                Password-protected encrypted backup. Sign in under Account &amp; Security first.
+                Render environment secrets are not included; a lost passphrase cannot be recovered.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setTransferPanel(transferPanel === "export" ? null : "export");
+                  setTransferPassphrase("");
+                  setConfirmPassphrase("");
+                }}
+                disabled={!status?.apiKeys.length || transferBusy}
+                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--sm-surface)] border border-[var(--sm-border)] hover:border-[var(--sm-cyan)] cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" /> Export All Keys
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTransferPanel(transferPanel === "import" ? null : "import");
+                  setTransferPassphrase("");
+                  setTransferFile(null);
+                  setReplaceConfirmed(false);
+                }}
+                disabled={transferBusy}
+                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--sm-surface)] border border-[var(--sm-border)] hover:border-[var(--sm-cyan)] cursor-pointer disabled:opacity-50"
+              >
+                <UploadCloud className="w-3.5 h-3.5" /> Import Backup
+              </button>
+            </div>
+          </div>
+
+          {transferPanel === "export" && (
+            <form
+              onSubmit={handleExportKeys}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--sm-border)]"
+            >
+              <label className="space-y-1 text-[11px] text-[var(--sm-muted)]">
+                Backup passphrase (12+ characters)
+                <input
+                  type="password"
+                  value={transferPassphrase}
+                  onChange={(event) => setTransferPassphrase(event.target.value)}
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  required
+                  className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--sm-surface)] border border-[var(--sm-border)]"
+                />
+              </label>
+              <label className="space-y-1 text-[11px] text-[var(--sm-muted)]">
+                Confirm passphrase
+                <input
+                  type="password"
+                  value={confirmPassphrase}
+                  onChange={(event) => setConfirmPassphrase(event.target.value)}
+                  minLength={12}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  required
+                  className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--sm-surface)] border border-[var(--sm-border)]"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={transferBusy || transferPassphrase.length < 12}
+                className="sm:col-span-2 justify-self-start px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--sm-cyan)] text-slate-950 cursor-pointer disabled:opacity-50"
+              >
+                {transferBusy ? "Creating Encrypted Backup..." : "Download Encrypted Backup"}
+              </button>
+            </form>
+          )}
+
+          {transferPanel === "import" && (
+            <form
+              onSubmit={handleImportKeys}
+              className="space-y-2.5 pt-2 border-t border-[var(--sm-border)]"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="space-y-1 text-[11px] text-[var(--sm-muted)]">
+                  Backup file (.json)
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={(event) => setTransferFile(event.target.files?.[0] ?? null)}
+                    required
+                    className="w-full text-xs file:mr-2 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-[var(--sm-surface)] file:text-[var(--sm-text)]"
+                  />
+                </label>
+                <label className="space-y-1 text-[11px] text-[var(--sm-muted)]">
+                  Backup passphrase
+                  <input
+                    type="password"
+                    value={transferPassphrase}
+                    onChange={(event) => setTransferPassphrase(event.target.value)}
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="current-password"
+                    required
+                    className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--sm-surface)] border border-[var(--sm-border)]"
+                  />
+                </label>
+              </div>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="radio"
+                  name="groq-import-mode"
+                  checked={importMode === "merge"}
+                  onChange={() => {
+                    setImportMode("merge");
+                    setReplaceConfirmed(false);
+                  }}
+                />
+                Merge backup keys with the currently saved keys (recommended)
+              </label>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="radio"
+                  name="groq-import-mode"
+                  checked={importMode === "replace"}
+                  onChange={() => setImportMode("replace")}
+                />
+                Replace the current saved key pool
+              </label>
+              {importMode === "replace" && (
+                <label className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-300">
+                  <input
+                    type="checkbox"
+                    checked={replaceConfirmed}
+                    onChange={(event) => setReplaceConfirmed(event.target.checked)}
+                    className="mt-0.5"
+                  />
+                  I understand this removes the currently saved Groq keys.
+                </label>
+              )}
+              <button
+                type="submit"
+                disabled={
+                  transferBusy ||
+                  transferPassphrase.length < 12 ||
+                  (importMode === "replace" && !replaceConfirmed)
+                }
+                className="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--sm-cyan)] text-slate-950 cursor-pointer disabled:opacity-50"
+              >
+                {transferBusy ? "Restoring Keys..." : "Restore Saved Keys"}
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Status Grid */}
@@ -589,7 +879,7 @@ export function ApiIntegrationsPanel({ onStatusChange }: { onStatusChange?: () =
           <code>.env.local</code>) is used automatically if no saved key exists or after deleting a saved key.
         </p>
         <p>
-          3. Keys are never stored in browser storage, never returned in API responses after saving, and all Groq calls execute strictly server-side.
+          3. API keys are encrypted at rest and not returned in plaintext. Export creates a password-protected encrypted backup; the passphrase is never stored. Groq calls execute strictly server-side.
         </p>
       </div>
     </div>

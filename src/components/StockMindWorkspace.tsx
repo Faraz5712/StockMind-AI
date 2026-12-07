@@ -93,6 +93,61 @@ type NavSection =
   | "settings"
   | "help";
 
+const GUIDED_TOUR_STEPS: Array<{
+  section: NavSection;
+  title: string;
+  description: string;
+}> = [
+  {
+    section: "dashboard",
+    title: "Main Workspace · Overview",
+    description:
+      "Start here for portfolio health, recent work, and quick actions. The first three sidebar options are the fastest path into the core workflow.",
+  },
+  {
+    section: "upload",
+    title: "Upload Studio",
+    description:
+      "Add artwork, review validation, and follow analysis progress from the upload queue.",
+  },
+  {
+    section: "library",
+    title: "Asset Library",
+    description:
+      "Find, filter, inspect, and prepare your saved assets for marketplace submission.",
+  },
+  {
+    section: "inspector",
+    title: "AI Inspector & Studio",
+    description:
+      "Review artwork with AI and create metadata for your selected asset.",
+  },
+  {
+    section: "vectorcraft_studio",
+    title: "VectorCraft Studio",
+    description:
+      "Create and refine vector artwork, then prepare vector files for your workflow.",
+  },
+  {
+    section: "vector_lab",
+    title: "Vector Intelligence Lab",
+    description:
+      "Use the dedicated lab for deeper vector-file inspection and analysis.",
+  },
+  {
+    section: "trends",
+    title: "Research & Creator Operations",
+    description:
+      "The Research group brings together trends, keywords, ideas, and opportunities. Creator Operations includes planning, analytics, earnings, and exports.",
+  },
+  {
+    section: "integrations",
+    title: "Integrations & Security",
+    description:
+      "Manage Groq API settings here; use Account & Security for sign-in and session controls. Saved keys can be backed up as an encrypted file.",
+  },
+];
+
 interface DashboardData {
   kpis: {
     totalAssets: number;
@@ -157,6 +212,8 @@ export function StockMindWorkspace() {
   const [animationsLoaded, setAnimationsLoaded] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStepIndex, setTourStepIndex] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [section, setSection] = useState<NavSection>("dashboard");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
@@ -245,6 +302,15 @@ export function StockMindWorkspace() {
       window.localStorage.setItem("stockmind.animationsOff", String(animationsOff));
     }
   }, [animationsOff, animationsLoaded]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    if (window.localStorage.getItem("stockmind.guidedTourCompleted.v1") !== "true") {
+      setSection("dashboard");
+      setTourStepIndex(0);
+      setTourOpen(true);
+    }
+  }, [mounted]);
 
   const runAutoHeal = useCallback(async (reason?: string, quiet = false) => {
     const now = Date.now();
@@ -620,6 +686,27 @@ export function StockMindWorkspace() {
     },
   ];
   const navItems = navGroups.flatMap((g) => g.items);
+  const activeTourStep = GUIDED_TOUR_STEPS[tourStepIndex];
+
+  const startGuidedTour = () => {
+    setSection(GUIDED_TOUR_STEPS[0].section);
+    setTourStepIndex(0);
+    setSidebarOpen(false);
+    setTourOpen(true);
+  };
+
+  const finishGuidedTour = () => {
+    window.localStorage.setItem("stockmind.guidedTourCompleted.v1", "true");
+    setTourOpen(false);
+  };
+
+  const navigateTour = (nextIndex: number) => {
+    const nextStep = GUIDED_TOUR_STEPS[nextIndex];
+    if (!nextStep) return;
+    setTourStepIndex(nextIndex);
+    setSection(nextStep.section);
+    setSidebarOpen(false);
+  };
 
   if (!mounted) {
     return (
@@ -678,36 +765,75 @@ export function StockMindWorkspace() {
         </div>
 
         <nav className="flex-1 p-2.5 space-y-4 overflow-y-auto">
-          {navGroups.map((group) => (
-            <div key={group.group} className="space-y-1">
+          {navGroups.map((group) => {
+            const isMainGroup = group.group === "Main Workspace";
+            return (
+            <div
+              key={group.group}
+              className={`space-y-1 ${
+                isMainGroup
+                  ? "rounded-xl border border-cyan-400/20 bg-cyan-500/[0.04] p-2"
+                  : ""
+              }`}
+            >
               {!sidebarCollapsed && (
-                <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[var(--sm-muted)]/70">
-                  {group.group}
+                <div className={`px-2.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider ${
+                  isMainGroup ? "text-cyan-300" : "text-[var(--sm-muted)]/70"
+                }`}>
+                  <span>{group.group}</span>
+                  {isMainGroup && (
+                    <span className="rounded-full bg-cyan-500/15 px-1.5 py-0.5 text-[8px] tracking-wide text-cyan-200">
+                      START HERE
+                    </span>
+                  )}
                 </div>
               )}
-              {group.items.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setSection(item.id);
-                    setSidebarOpen(false);
-                  }}
-                  title={item.label}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
-                    sidebarCollapsed ? "justify-center px-0" : ""
-                  } ${
-                    section === item.id
-                      ? "bg-gradient-to-r from-[var(--sm-blue)]/20 to-[var(--sm-violet)]/20 text-[var(--sm-cyan)] border border-[var(--sm-violet)]/40 shadow-sm"
-                      : "text-[var(--sm-muted)] hover:bg-[var(--sm-elevated)] hover:text-[var(--sm-text)]"
-                  }`}
-                >
-                  <span className="shrink-0">{item.icon}</span>
-                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                </button>
-              ))}
+              {group.items.map((item, index) => {
+                const isPriority = isMainGroup && index < 3;
+                const isTourTarget = tourOpen && activeTourStep?.section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setSection(item.id);
+                      setSidebarOpen(false);
+                    }}
+                    title={item.label}
+                    aria-current={section === item.id ? "page" : undefined}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition cursor-pointer ${
+                      isPriority ? "font-semibold" : "font-medium"
+                    } ${sidebarCollapsed ? "justify-center px-0" : ""} ${
+                      section === item.id
+                        ? "bg-gradient-to-r from-[var(--sm-blue)]/20 to-[var(--sm-violet)]/20 text-[var(--sm-cyan)] border border-[var(--sm-violet)]/40 shadow-sm"
+                        : isPriority
+                        ? "border border-cyan-400/10 bg-cyan-400/[0.03] text-[var(--sm-text)] hover:bg-cyan-400/[0.08]"
+                        : "text-[var(--sm-muted)] hover:bg-[var(--sm-elevated)] hover:text-[var(--sm-text)]"
+                    } ${isTourTarget ? "ring-2 ring-cyan-300/70" : ""}`}
+                  >
+                    <span className={`shrink-0 ${isPriority ? "text-cyan-300" : ""}`}>
+                      {item.icon}
+                    </span>
+                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
             </div>
-          ))}
+            );
+          })}
         </nav>
+
+        <button
+          type="button"
+          onClick={startGuidedTour}
+          title="Replay the quick tour"
+          aria-label="Replay the quick tour"
+          className={`mx-2.5 mb-2 inline-flex items-center gap-2 rounded-lg border border-cyan-400/20 bg-cyan-500/10 px-3 py-2 text-xs font-medium text-cyan-200 hover:bg-cyan-500/15 cursor-pointer ${
+            sidebarCollapsed ? "justify-center px-0" : ""
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5 shrink-0" />
+          {!sidebarCollapsed && "Replay Quick Tour"}
+        </button>
 
         {!sidebarCollapsed && (
           <div className="p-3 border-t border-[var(--sm-border)] text-[11px] text-[var(--sm-muted)] space-y-1">
@@ -1836,6 +1962,76 @@ export function StockMindWorkspace() {
           </AnimatePresence>
           </WorkspaceErrorBoundary>
         </main>
+        {tourOpen && activeTourStep && (
+          <section
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby="stockmind-tour-title"
+            className="fixed bottom-3 left-3 right-3 z-[80] max-w-md rounded-2xl border border-cyan-300/30 bg-[var(--sm-surface)] p-4 shadow-2xl shadow-cyan-950/30 sm:bottom-6 sm:left-auto sm:right-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                  Quick Tour · Step {tourStepIndex + 1} of {GUIDED_TOUR_STEPS.length}
+                </div>
+                <h2 id="stockmind-tour-title" className="mt-1 text-sm font-semibold">
+                  {activeTourStep.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={finishGuidedTour}
+                aria-label="Close quick tour"
+                className="rounded-lg p-1 text-[var(--sm-muted)] hover:bg-[var(--sm-elevated)] hover:text-[var(--sm-text)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--sm-muted)]">
+              {activeTourStep.description}
+            </p>
+            <div className="mt-3 flex gap-1" aria-hidden="true">
+              {GUIDED_TOUR_STEPS.map((step, index) => (
+                <span
+                  key={step.section}
+                  className={`h-1 flex-1 rounded-full ${
+                    index <= tourStepIndex ? "bg-cyan-300" : "bg-[var(--sm-border)]"
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={finishGuidedTour}
+                className="text-xs text-[var(--sm-muted)] hover:text-[var(--sm-text)]"
+              >
+                Skip tour
+              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateTour(tourStepIndex - 1)}
+                  disabled={tourStepIndex === 0}
+                  className="rounded-lg border border-[var(--sm-border)] px-3 py-1.5 text-xs disabled:opacity-40"
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    tourStepIndex === GUIDED_TOUR_STEPS.length - 1
+                      ? finishGuidedTour()
+                      : navigateTour(tourStepIndex + 1)
+                  }
+                  className="rounded-lg bg-cyan-300 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                >
+                  {tourStepIndex === GUIDED_TOUR_STEPS.length - 1 ? "Finish" : "Next"}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
         {selfRepairOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
             <section

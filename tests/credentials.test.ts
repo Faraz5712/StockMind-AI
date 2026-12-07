@@ -10,14 +10,20 @@ import {
   deleteGroqApiKey,
   deleteSavedGroqKey,
   encryptSecret,
+  getGroqCredentialsForTransfer,
   getGroqIntegrationStatus,
   getMasterKeyFilePath,
+  importGroqCredentials,
   maskApiKey,
   resolveGroqCredential,
   resolveNextGroqCredential,
   saveEncryptedGroqKey,
   updateGroqModelPreferences,
 } from "@/lib/security/credentials";
+import {
+  createCredentialTransferBundle,
+  openCredentialTransferBundle,
+} from "@/lib/security/credential-transfer";
 import { testGroqConnection } from "@/lib/ai/groq-provider";
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "stockmind-cred-test-"));
@@ -165,6 +171,50 @@ describe("Multiple Groq API keys", () => {
     expect(getGroqIntegrationStatus().apiKeys).toHaveLength(2);
     closeDbForTests();
     expect(getGroqIntegrationStatus().apiKeys).toHaveLength(2);
+  });
+});
+
+describe("Password-protected API key transfer", () => {
+  it("encrypts every unique saved Groq key and rejects an incorrect passphrase", () => {
+    saveEncryptedGroqKey({ apiKey: "gsk_transfer_key_111111" });
+    addEncryptedGroqKey({ apiKey: "gsk_transfer_key_222222" });
+    addEncryptedGroqKey({ apiKey: "gsk_transfer_key_111111" });
+
+    const payload = getGroqCredentialsForTransfer();
+    const bundle = createCredentialTransferBundle(payload, "a-long-backup-passphrase");
+
+    expect(JSON.stringify(bundle)).not.toContain("gsk_transfer_key_111111");
+    expect(JSON.stringify(bundle)).not.toContain("gsk_transfer_key_222222");
+    expect(openCredentialTransferBundle(bundle, "a-long-backup-passphrase").apiKeys).toEqual([
+      "gsk_transfer_key_111111",
+      "gsk_transfer_key_222222",
+    ]);
+    expect(() =>
+      openCredentialTransferBundle(bundle, "a-different-backup-passphrase")
+    ).toThrow(/incorrect|corrupted/i);
+  });
+
+  it("merges without duplicating and replaces the saved key pool when requested", () => {
+    saveEncryptedGroqKey({ apiKey: "gsk_merge_key_111111" });
+    addEncryptedGroqKey({ apiKey: "gsk_merge_key_222222" });
+
+    const merged = importGroqCredentials({
+      apiKeys: ["gsk_merge_key_111111", "gsk_merge_key_333333"],
+      mode: "merge",
+    });
+    expect(merged.added).toBe(1);
+    expect(merged.status.apiKeys).toHaveLength(3);
+
+    const replaced = importGroqCredentials({
+      apiKeys: ["gsk_replace_key_444444"],
+      mode: "replace",
+    });
+    expect(replaced.added).toBe(1);
+    expect(replaced.status.apiKeys).toHaveLength(1);
+    expect(resolveGroqCredential().apiKey).toBe("gsk_replace_key_444444");
+
+    deleteGroqApiKey(replaced.status.apiKeys[0].id);
+    expect(resolveGroqCredential().source).toBe("none");
   });
 });
 
