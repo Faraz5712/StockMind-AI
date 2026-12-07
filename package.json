@@ -1,0 +1,38 @@
+{
+  "name": "stockmind-ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm run build:vectorcraft && next build",
+    "build:vectorcraft": "node scripts/build-vectorcraft.mjs",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "worker": "vite-node src/worker/job-worker.ts"
+  },
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "framer-motion": "^15.0.1",
+    "jszip": "^3.10.2",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "sharp": "^0.34.2",
+    "tesseract.js": "^7.0.0",
+    "three": "^0.187.0",
+    "zod": "^3.25.32"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.8",
+    "@types/node": "^22.15.24",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "tailwindcss": "^4.1.8",
+    "typescript": "5.8.2",
+    "vitest": "^3.1.4"
+  }
+}
