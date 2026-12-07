@@ -752,7 +752,7 @@ export function StockMindWorkspace() {
           </div>
 
           <div className="flex items-center gap-2 relative">
-            <div className="hidden md:flex items-center relative">
+            <div className="hidden 2xl:flex items-center relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 text-[var(--sm-muted)]" />
               <input
                 value={searchQuery}
@@ -806,10 +806,10 @@ export function StockMindWorkspace() {
 
             <button
               onClick={() => setSection("upload")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm-btn-primary cursor-pointer"
+              className="hidden items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs sm-btn-primary cursor-pointer sm:inline-flex"
             >
               <UploadCloud className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Upload Asset</span>
+              <span className="hidden xl:inline">Upload Asset</span>
             </button>
 
             <a
@@ -850,7 +850,7 @@ export function StockMindWorkspace() {
               onClick={() => setSection("integrations")}
               aria-label="API keys and integrations"
               title="API Keys & Integrations"
-              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-cyan)] lg:inline-flex"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-cyan)] xl:inline-flex"
             >
               <KeyRound className="w-4 h-4" />
               <span className="hidden lg:inline">API Keys</span>
@@ -860,7 +860,7 @@ export function StockMindWorkspace() {
               onClick={() => setSection("settings")}
               aria-label="Settings"
               title="Settings"
-              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-violet)] lg:inline-flex"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-violet)] xl:inline-flex"
             >
               <Settings className="w-4 h-4" />
               <span className="hidden lg:inline">Settings</span>
@@ -868,7 +868,7 @@ export function StockMindWorkspace() {
 
             <button
               onClick={() => setSection("account")}
-              className="p-2 rounded-xl bg-[var(--sm-elevated)] border border-[var(--sm-border)] hover:border-[var(--sm-violet)] transition cursor-pointer"
+              className="hidden rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] p-2 transition hover:border-[var(--sm-violet)] cursor-pointer sm:inline-flex"
               title="Account & Security"
             >
               <User className="w-4 h-4" />
@@ -886,11 +886,11 @@ export function StockMindWorkspace() {
               onClick={toggleAnimations}
               aria-pressed={animationsOff}
               aria-label={animationsOff ? "Turn animations and 3D on" : "Turn animations and 3D off"}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[var(--sm-elevated)] border border-[var(--sm-border)] hover:border-[var(--sm-violet)] transition cursor-pointer text-xs"
+              className="hidden items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--sm-violet)] cursor-pointer sm:inline-flex"
               title={animationsOff ? "Turn animations and 3D on" : "Turn animations and 3D off"}
             >
               <Sparkles className="w-4 h-4" />
-              <span className="hidden sm:inline">{animationsOff ? "Motion off" : "Motion on"}</span>
+              <span className="hidden xl:inline">{animationsOff ? "Motion off" : "Motion on"}</span>
             </button>
           </div>
         </header>
