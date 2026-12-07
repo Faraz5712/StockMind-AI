@@ -73,7 +73,6 @@ export function StaggerItem({
   const reduced = useAnimationsOff();
   return (
     <motion.div
-      initial={reduced ? false : "hidden"}
       animate={reduced ? "visible" : undefined}
       variants={{
         hidden: reduced
